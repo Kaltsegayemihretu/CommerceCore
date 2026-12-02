@@ -1,7 +1,6 @@
 from dataclasses import replace
 
 from commercecore.repositories.refund_repository import save_refund
-from commercecore.services.audit_service import record_refund_audit
 from commercecore.services.inventory_service import release_stock
 from commercecore.services.notification_service import notify_customer
 from commercecore.services.order_service import update_order_status
@@ -31,7 +30,6 @@ def issue_refund(store, order, refund):
 
 def finalize_refund(store, order, refund):
     save_refund(store, refund)
-    record_refund_audit(store, refund)
     notify_refund_customer(store, order, refund)
 
 
