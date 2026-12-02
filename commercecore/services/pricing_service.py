@@ -14,6 +14,6 @@ def calculate_discounted_subtotal(lines: tuple[OrderLine, ...], member: bool) ->
 
 
 def calculate_order_total(lines: tuple[OrderLine, ...], member: bool) -> int:
-    subtotal = calculate_discounted_subtotal(lines, member)
-    handling = 50 if 0 < subtotal < 500 else 0
-    return subtotal + calculate_tax(subtotal) + handling
+    discounted_cents = calculate_discounted_subtotal(lines, member)
+    handling = 50 if 0 < discounted_cents < 400 else 0
+    return discounted_cents + calculate_tax(discounted_cents) + handling
