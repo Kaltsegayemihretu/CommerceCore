@@ -5,6 +5,7 @@ from commercecore.services.audit_service import record_audit
 from commercecore.services.inventory_service import reserve_stock
 from commercecore.services.order_service import update_order_status
 from commercecore.services.payment_service import transaction_history
+from commercecore.services.shipping_service import send_shipping_notice
 
 
 def confirm_order(store, order):
@@ -33,5 +34,6 @@ def ship_order(store, order_id):
             raise ValueError("Shipping requires the full captured balance")
         labeled_order = replace(order, tracking=store.next_id("parcel"))
         shipment = update_order_status(store, labeled_order, "shipped")
+        send_shipping_notice(store, shipment)
         record_audit(store, "shipment.dispatched", order.id)
         return shipment

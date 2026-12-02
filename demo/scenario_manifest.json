@@ -1,0 +1,377 @@
+{
+  "startup_command": [
+    "python",
+    "main.py"
+  ],
+  "scenarios": [
+    {
+      "scenario": "01-baseline",
+      "base": "01-baseline",
+      "head": "01-baseline",
+      "changed_files": [],
+      "expected_affected_functions": [],
+      "expected_affected_files": [],
+      "expected_affected_tests": [],
+      "unrelated_tests": [],
+      "behavioral_expectation": "All baseline operations complete. The reference comparison changes no files.",
+      "expected_test_count": 76,
+      "expected_failing_tests": []
+    },
+    {
+      "scenario": "02-notification-disconnect",
+      "base": "01-baseline",
+      "head": "02-notification-disconnect",
+      "changed_files": [
+        "commercecore/workflows/checkout_workflow.py"
+      ],
+      "expected_affected_functions": [
+        "complete_checkout",
+        "process_checkout",
+        "start_checkout",
+        "place_order"
+      ],
+      "expected_affected_files": [
+        "commercecore/api/orders_api.py",
+        "commercecore/workflows/checkout_workflow.py"
+      ],
+      "expected_affected_tests": [
+        "test_checkout_sends_customer_confirmation",
+        "test_checkout_creates_order"
+      ],
+      "unrelated_tests": [],
+      "behavioral_expectation": "Checkout commits the payment and invoice but omits its confirmation. Manual resending still works.",
+      "expected_test_count": 76,
+      "expected_failing_tests": [
+        "tests/test_notifications.py::test_checkout_sends_customer_confirmation"
+      ]
+    },
+    {
+      "scenario": "03-unintegrated-refund-feature",
+      "base": "02-notification-disconnect",
+      "head": "03-unintegrated-refund-feature",
+      "changed_files": [
+        "commercecore/services/automatic_refund.py",
+        "tests/test_automatic_refund.py"
+      ],
+      "expected_affected_functions": [
+        "evaluate_automatic_refund"
+      ],
+      "expected_affected_files": [
+        "commercecore/services/automatic_refund.py"
+      ],
+      "expected_affected_tests": [
+        "test_automatic_refund_accepts_small_unshipped_purchase",
+        "test_automatic_refund_sends_shipped_purchase_to_staff"
+      ],
+      "unrelated_tests": [],
+      "behavioral_expectation": "A tested evaluator accepts a paid, unshipped order at its original quote up to 5,000 cents. Staff review still uses its existing policy.",
+      "expected_test_count": 80,
+      "expected_failing_tests": [
+        "tests/test_notifications.py::test_checkout_sends_customer_confirmation"
+      ]
+    },
+    {
+      "scenario": "04-deep-pricing-impact",
+      "base": "03-unintegrated-refund-feature",
+      "head": "04-deep-pricing-impact",
+      "changed_files": [
+        "commercecore/services/discount_service.py"
+      ],
+      "expected_affected_functions": [
+        "calculate_discount_amount",
+        "apply_member_discount",
+        "calculate_discounted_subtotal",
+        "calculate_order_total",
+        "prepare_order",
+        "start_checkout",
+        "place_order",
+        "view_invoice",
+        "request_refund",
+        "generate_sales_report"
+      ],
+      "expected_affected_files": [
+        "commercecore/api/orders_api.py",
+        "commercecore/api/refunds_api.py",
+        "commercecore/api/reports_api.py",
+        "commercecore/services/discount_service.py",
+        "commercecore/services/order_service.py",
+        "commercecore/services/pricing_service.py",
+        "commercecore/workflows/checkout_workflow.py"
+      ],
+      "expected_affected_tests": [
+        "test_checkout_applies_membership",
+        "test_member_tax_uses_discounted_amount",
+        "test_paid_sale_in_report"
+      ],
+      "unrelated_tests": [],
+      "behavioral_expectation": "A 30,000-cent basket receives 2,000 cents off instead of 3,000.",
+      "expected_test_count": 80,
+      "expected_failing_tests": [
+        "tests/test_notifications.py::test_checkout_sends_customer_confirmation"
+      ]
+    },
+    {
+      "scenario": "05-shared-service-impact",
+      "base": "04-deep-pricing-impact",
+      "head": "05-shared-service-impact",
+      "changed_files": [
+        "commercecore/services/pricing_service.py"
+      ],
+      "expected_affected_functions": [
+        "calculate_order_total",
+        "prepare_order",
+        "generate_invoice",
+        "calculate_refund_amount",
+        "calculate_revenue",
+        "place_order",
+        "view_invoice",
+        "request_refund",
+        "generate_sales_report"
+      ],
+      "expected_affected_files": [
+        "commercecore/api/orders_api.py",
+        "commercecore/api/refunds_api.py",
+        "commercecore/api/reports_api.py",
+        "commercecore/services/invoice_service.py",
+        "commercecore/services/order_service.py",
+        "commercecore/services/pricing_service.py",
+        "commercecore/services/refund_service.py",
+        "commercecore/services/reporting_service.py"
+      ],
+      "expected_affected_tests": [
+        "test_invoice_matches_captured_amount",
+        "test_paid_sale_in_report",
+        "test_refund_returns_amount_paid"
+      ],
+      "unrelated_tests": [],
+      "behavioral_expectation": "A 450-cent guest basket costs 523 cents rather than 473, including tax and handling.",
+      "expected_test_count": 80,
+      "expected_failing_tests": [
+        "tests/test_notifications.py::test_checkout_sends_customer_confirmation"
+      ]
+    },
+    {
+      "scenario": "06-coupling-growth",
+      "base": "05-shared-service-impact",
+      "head": "06-coupling-growth",
+      "changed_files": [
+        "commercecore/services/inventory_service.py"
+      ],
+      "expected_affected_functions": [
+        "reserve_stock",
+        "prepare_fulfillment",
+        "confirm_order",
+        "process_checkout",
+        "place_order"
+      ],
+      "expected_affected_files": [
+        "commercecore/api/orders_api.py",
+        "commercecore/services/inventory_service.py",
+        "commercecore/workflows/checkout_workflow.py",
+        "commercecore/workflows/fulfillment_workflow.py"
+      ],
+      "expected_affected_tests": [
+        "test_competing_carts_cannot_purchase_the_same_remaining_stock",
+        "test_reservation_rolls_back_prior_line_when_later_sku_sells_out"
+      ],
+      "unrelated_tests": [],
+      "behavioral_expectation": "A previously credited order cannot acquire a fresh stock reservation.",
+      "expected_test_count": 80,
+      "expected_failing_tests": [
+        "tests/test_notifications.py::test_checkout_sends_customer_confirmation"
+      ]
+    },
+    {
+      "scenario": "07-audit-disconnect",
+      "base": "06-coupling-growth",
+      "head": "07-audit-disconnect",
+      "changed_files": [
+        "commercecore/services/refund_service.py"
+      ],
+      "expected_affected_functions": [
+        "finalize_refund",
+        "issue_refund",
+        "calculate_refund_amount",
+        "request_refund",
+        "approve_refund"
+      ],
+      "expected_affected_files": [
+        "commercecore/api/refunds_api.py",
+        "commercecore/services/refund_service.py"
+      ],
+      "expected_affected_tests": [
+        "test_refund_records_audit_event",
+        "test_refund_updates_order_status"
+      ],
+      "unrelated_tests": [],
+      "behavioral_expectation": "Staff approval still issues a credit, but its refund audit event disappears.",
+      "expected_test_count": 80,
+      "expected_failing_tests": [
+        "tests/test_notifications.py::test_checkout_sends_customer_confirmation",
+        "tests/test_notifications.py::test_refund_records_audit_event"
+      ]
+    },
+    {
+      "scenario": "08-indirect-test-impact",
+      "base": "07-audit-disconnect",
+      "head": "08-indirect-test-impact",
+      "changed_files": [
+        "commercecore/services/tax_service.py"
+      ],
+      "expected_affected_functions": [
+        "calculate_tax",
+        "calculate_order_total",
+        "generate_invoice",
+        "prepare_order",
+        "calculate_revenue",
+        "calculate_refund_amount"
+      ],
+      "expected_affected_files": [
+        "commercecore/services/invoice_service.py",
+        "commercecore/services/order_service.py",
+        "commercecore/services/pricing_service.py",
+        "commercecore/services/refund_service.py",
+        "commercecore/services/reporting_service.py",
+        "commercecore/services/tax_service.py"
+      ],
+      "expected_affected_tests": [
+        "test_checkout_creates_order",
+        "test_checkout_charges_order_total",
+        "test_checkout_freezes_line_prices_and_quantities",
+        "test_checkout_applies_membership",
+        "test_checkout_clears_purchased_cart",
+        "test_empty_cart_cannot_be_charged",
+        "test_unknown_customer_cannot_check_out",
+        "test_checkout_two_products",
+        "test_invoice_matches_captured_amount",
+        "test_invoice_requires_existing_order",
+        "test_refund_request_needs_order",
+        "test_customer_requests_staff_approval",
+        "test_refund_updates_order_status",
+        "test_refund_returns_amount_paid",
+        "test_cannot_approve_unknown_refund",
+        "test_duplicate_approval_cannot_pay_twice",
+        "test_cancelled_order_ineligible_for_refund",
+        "test_empty_report_has_no_sales",
+        "test_paid_sale_in_report",
+        "test_shipped_sale_still_counts",
+        "test_cancelled_sale_excluded",
+        "test_refunded_sale_excluded",
+        "test_report_adds_separate_sales",
+        "test_checkout_sends_customer_confirmation",
+        "test_support_can_resend_confirmation",
+        "test_checkout_records_audit_event",
+        "test_refund_records_audit_event",
+        "test_approved_refund_sends_credit_receipt",
+        "test_shipment_notice_includes_tracking",
+        "test_shipping_assigns_trackable_reference",
+        "test_unshipped_order_has_no_tracking",
+        "test_shipped_order_cannot_be_cancelled",
+        "test_cancel_paid_order_returns_payment",
+        "test_cannot_ship_cancelled_order",
+        "test_second_cancellation_cannot_create_another_credit",
+        "test_tax_on_even_dollar",
+        "test_tax_on_zero",
+        "test_tax_rounds_subcent_down",
+        "test_guest_total_includes_tax",
+        "test_member_tax_uses_discounted_amount",
+        "test_competing_carts_cannot_purchase_the_same_remaining_stock",
+        "test_checkout_decline_restores_stock_alert_and_cart_for_retry",
+        "test_automatic_refund_accepts_small_unshipped_purchase",
+        "test_automatic_refund_sends_shipped_purchase_to_staff",
+        "test_automatic_refund_sends_expensive_purchase_to_staff",
+        "test_automatic_refund_requires_original_charge_to_match_quote"
+      ],
+      "unrelated_tests": [
+        "test_catalog_sorted_by_sku",
+        "test_boolean_is_not_an_item_count",
+        "test_duplicate_email_preserves_original_account",
+        "test_credit_requires_a_prior_charge",
+        "test_reservation_rolls_back_prior_line_when_later_sku_sells_out"
+      ],
+      "behavioral_expectation": "Tax on 15 cents drops from one cent to zero. Ordinary baskets keep the same tax.",
+      "expected_test_count": 80,
+      "expected_failing_tests": [
+        "tests/test_notifications.py::test_checkout_sends_customer_confirmation",
+        "tests/test_notifications.py::test_refund_records_audit_event"
+      ]
+    },
+    {
+      "scenario": "09-layering-drift",
+      "base": "08-indirect-test-impact",
+      "head": "09-layering-drift",
+      "changed_files": [
+        "commercecore/repositories/order_repository.py"
+      ],
+      "expected_affected_functions": [
+        "get_order",
+        "validate_refund",
+        "cancel_order",
+        "track_shipment",
+        "payment_statement"
+      ],
+      "expected_affected_files": [
+        "commercecore/api/payments_api.py",
+        "commercecore/repositories/order_repository.py",
+        "commercecore/services/shipping_service.py",
+        "commercecore/workflows/cancellation_workflow.py",
+        "commercecore/workflows/refund_workflow.py"
+      ],
+      "expected_affected_tests": [
+        "test_shipping_assigns_trackable_reference",
+        "test_refund_updates_order_status",
+        "test_shipped_order_cannot_be_cancelled"
+      ],
+      "unrelated_tests": [],
+      "behavioral_expectation": "The repository accepts a padded receipt reference and now directly depends on an API module.",
+      "expected_test_count": 80,
+      "expected_failing_tests": [
+        "tests/test_notifications.py::test_checkout_sends_customer_confirmation",
+        "tests/test_notifications.py::test_refund_records_audit_event"
+      ]
+    },
+    {
+      "scenario": "10-combined-review",
+      "base": "09-layering-drift",
+      "head": "10-combined-review",
+      "changed_files": [
+        "commercecore/workflows/fulfillment_workflow.py",
+        "commercecore/services/pricing_service.py",
+        "commercecore/services/loyalty_service.py",
+        "tests/test_order_benefits.py"
+      ],
+      "expected_affected_functions": [
+        "ship_order",
+        "estimate_loyalty_credit",
+        "calculate_order_total",
+        "generate_invoice",
+        "calculate_refund_amount",
+        "calculate_revenue",
+        "place_order"
+      ],
+      "expected_affected_files": [
+        "commercecore/api/orders_api.py",
+        "commercecore/services/invoice_service.py",
+        "commercecore/services/loyalty_service.py",
+        "commercecore/services/pricing_service.py",
+        "commercecore/services/refund_service.py",
+        "commercecore/services/reporting_service.py",
+        "commercecore/workflows/fulfillment_workflow.py"
+      ],
+      "expected_affected_tests": [
+        "test_shipment_notice_includes_tracking",
+        "test_shipping_checks_captured_balance",
+        "test_four_dollar_basket_qualifies_for_free_handling",
+        "test_shipped_member_credit_is_capped"
+      ],
+      "unrelated_tests": [],
+      "behavioral_expectation": "A fresh shipment loses its tracking notice, a 450-cent basket costs 473 again, dispatch verifies the balance, and the proposed loyalty credit is reachable only from tests.",
+      "expected_test_count": 85,
+      "expected_failing_tests": [
+        "tests/test_notifications.py::test_checkout_sends_customer_confirmation",
+        "tests/test_notifications.py::test_refund_records_audit_event",
+        "tests/test_notifications.py::test_shipment_notice_includes_tracking"
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@ from commercecore.services.account_service import get_customer
 from commercecore.services.audit_service import record_checkout_event
 from commercecore.services.cart_service import cart_lines, clear_cart
 from commercecore.services.invoice_service import generate_invoice
+from commercecore.services.notification_service import send_order_confirmation
 from commercecore.services.order_service import prepare_order
 from commercecore.services.payment_service import process_payment
 from commercecore.workflows.fulfillment_workflow import confirm_order
@@ -29,4 +30,5 @@ def process_checkout(store, customer, lines, payment_method):
 def complete_checkout(store, order):
     save_order(store, order)
     store.invoices[order.id] = generate_invoice(order)
+    send_order_confirmation(store, order)
     record_checkout_event(store, order)
