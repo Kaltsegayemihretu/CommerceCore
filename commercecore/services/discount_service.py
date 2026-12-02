@@ -3,7 +3,7 @@ from commercecore.utilities.validation import require_count
 
 
 def calculate_discount_amount(subtotal_cents: int) -> int:
-    return percentage_of(subtotal_cents, 10)
+    return min(percentage_of(subtotal_cents, 10), 2000)
 
 
 def apply_member_discount(subtotal_cents: int, member: bool) -> int:
