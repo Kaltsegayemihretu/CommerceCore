@@ -5,6 +5,7 @@ from commercecore.domain.products import Product
 from commercecore.repositories.inventory_repository import get_product, save_product
 from commercecore.repositories.store import Store
 from commercecore.services.notification_service import notify_inventory_manager
+from commercecore.services.payment_service import transaction_history
 from commercecore.utilities.validation import require_count, require_text
 
 
@@ -42,6 +43,8 @@ def update_inventory(store: Store, sku: str, delta: int) -> Product:
 
 def reserve_stock(store: Store, order: Order) -> None:
     with store.transaction():
+        if any(entry.kind == "refund" for entry in transaction_history(store, order.id)):
+            raise ValueError("A credited order cannot reserve stock again")
         for line in order.lines:
             quantity = require_count(line.quantity, "reservation quantity", 1)
             update_inventory(store, line.sku, -quantity)
